@@ -1,0 +1,28 @@
+name: veille
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: veille
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      TZ: Europe/Paris
+      WA_KEY: ${{ secrets.WA_KEY }}
+      TG_TOKEN: ${{ secrets.TG_TOKEN }}
+      TG_GROUP: ${{ secrets.TG_GROUP }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: wacli
+        run: |
+          curl -sL https://github.com/openclaw/wacli/releases/download/v0.25.0/wacli_0.25.0_linux_amd64.tar.gz | tar xz -C /tmp
+          sudo install /tmp/wacli /usr/local/bin/wacli || sudo install $(find /tmp -name wacli -type f | head -1) /usr/local/bin/wacli
+          wacli version
+      - run: ./run.sh
