@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: wacli
         run: |
-          curl -sL https://github.com/openclaw/wacli/releases/download/v0.25.0/wacli_0.25.0_linux_amd64.tar.gz | tar xz -C /tmp
-          sudo install /tmp/wacli /usr/local/bin/wacli || sudo install $(find /tmp -name wacli -type f | head -1) /usr/local/bin/wacli
+          mkdir -p /tmp/w && curl -sL https://github.com/openclaw/wacli/releases/download/v0.25.0/wacli_0.25.0_linux_amd64.tar.gz | tar xz -C /tmp/w
+          sudo install $(find /tmp/w -name wacli -type f | head -1) /usr/local/bin/wacli
           wacli version
       - run: ./run.sh
