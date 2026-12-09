@@ -177,12 +177,39 @@ def traiter(m):
     print("client", tel[-4:], flush=True)
 
 
+def illisible(ligne):
+    # wacli n'a pas pu déchiffrer un message : jamais de trou silencieux, on prévient dans le sujet du client
+    m = re.search(r"from (\d+)@(lid|s\.whatsapp\.net)", ligne)
+    if not m:
+        return
+    tel = m.group(1)
+    if m.group(2) == "lid":
+        try:
+            c = sqlite3.connect(f"file:{os.environ.get('WA_SESSION', 'store/session.db')}?mode=ro", uri=True, timeout=5)
+            r = c.execute("select pn from whatsmeow_lid_map where lid=?", (tel,)).fetchone()
+            c.close()
+            tel = r[0].split("@")[0].split(":")[0] if r else None
+        except Exception as e:
+            print("lid", e, flush=True)
+            tel = None
+    heure = time.strftime("%d/%m %H:%M", time.localtime())
+    txt = f"⚠️ Client · {heure}\nMessage reçu mais illisible ici. L'ouvrir dans WhatsApp Business."
+    th = sujet(tel) if tel else None
+    if th:
+        tg("sendMessage", chat_id=GROUPE, message_thread_id=th, text=txt)
+    else:
+        tg("sendMessage", chat_id=GROUPE, text=txt + f"\n(expéditeur {m.group(1)}@{m.group(2)})")
+    print("ILLISIBLE", (tel or m.group(1))[-4:], flush=True)
+
+
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(s):
         b = s.rfile.read(int(s.headers.get("Content-Length", 0)))
         s.send_response(200)
         s.end_headers()
         try:
+            if s.path == "/illisible":
+                return illisible(b.decode(errors="replace"))
             traiter(json.loads(b))
         except Exception as e:
             print("erreur", e, flush=True)

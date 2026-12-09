@@ -18,7 +18,8 @@ git fetch -q origin etat && git show origin/etat:etat.enc > /tmp/etat.enc \
   || { echo "ÉCHEC restauration état"; exit 1; }
 python3 relais.py & RP=$!
 sleep 1
-timeout $DUREE wacli --store $S sync --follow --download-media --webhook http://127.0.0.1:8787/ --webhook-allow-private --max-messages 5000 --max-reconnect 0 &
+timeout $DUREE wacli --store $S sync --follow --download-media --webhook http://127.0.0.1:8787/ --webhook-allow-private --max-messages 5000 --max-reconnect 0 \
+  2> >(tee /dev/stderr | grep --line-buffered "could not read message" | while IFS= read -r l; do curl -s -X POST --data-binary "$l" http://127.0.0.1:8787/illisible; done) &
 WP=$!
 while kill -0 $WP 2>/dev/null; do
   for i in $(seq 90); do kill -0 $WP 2>/dev/null || break; sleep 10; done
